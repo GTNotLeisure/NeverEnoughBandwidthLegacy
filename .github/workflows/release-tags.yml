@@ -1,13 +1,14 @@
-
 name: Release tagged build
 
 on:
   push:
     tags: [ '*' ]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to regenerate'
+        description: 'Existing release tag'
         required: true
         type: string
       previous_tag:
@@ -15,13 +16,13 @@ on:
         required: false
         type: string
       dry_run:
-        description: 'Generate a preview without updating the release'
+        description: 'Preview notes or prevent publication. Disable to publish.'
         default: true
         type: boolean
       operation:
-        description: 'Update release notes or check publishing credentials without uploading'
+        description: 'Update notes, check access, or publish a release with missing JARs'
         type: choice
-        options: [notes, verify]
+        options: [notes, verify, publish]
         default: notes
 
 permissions:
@@ -33,7 +34,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.ref_name != 'dev-build'
     uses: GTNotLeisure/.github/.github/workflows/release-mod.yml@main
     with:
-      tag: ${{ inputs.tag || github.ref_name }}
+      tag: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
       previous_tag: ${{ inputs.previous_tag || '' }}
       operation: ${{ inputs.operation || 'notes' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
