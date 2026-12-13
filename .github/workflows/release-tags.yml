@@ -18,6 +18,11 @@ on:
         description: 'Generate a preview without updating the release'
         default: true
         type: boolean
+      operation:
+        description: 'Update release notes or check publishing credentials without uploading'
+        type: choice
+        options: [notes, verify]
+        default: notes
 
 permissions:
   contents: write
@@ -25,29 +30,15 @@ permissions:
 
 jobs:
   release-tags:
-    if: github.event_name == 'push' && github.ref_name != 'dev-build'
-    uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/release-tags.yml@master
-    secrets: inherit
-
-  release-notes:
-    needs: release-tags
-    if: >-
-      always() && !cancelled() &&
-      (needs.release-tags.result == 'success' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
-    concurrency:
-      group: release-notes-${{ inputs.tag || github.ref_name }}
-      cancel-in-progress: false
-    steps:
-      - name: Checkout complete release history
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Enhance release description
-        uses: GTNotLeisure/GTNLLib/.github/actions/release-notes@master
-        with:
-          tag: ${{ inputs.tag || github.ref_name }}
-          previous-tag: ${{ inputs.previous_tag }}
-          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    if: github.event_name == 'workflow_dispatch' || github.ref_name != 'dev-build'
+    uses: GTNotLeisure/.github/.github/workflows/release-mod.yml@main
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      previous_tag: ${{ inputs.previous_tag || '' }}
+      operation: ${{ inputs.operation || 'notes' }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MAVEN_USER: ${{ secrets.MAVEN_USER }}
+      MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
