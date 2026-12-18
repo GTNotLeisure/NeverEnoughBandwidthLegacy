@@ -1,23 +1,31 @@
 package cn.ussshenzhou.notenoughbandwidth;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.NetworkManager;
+
 import cn.ussshenzhou.notenoughbandwidth.network.NebNetwork;
 import cn.ussshenzhou.notenoughbandwidth.session.NebSessionRegistry;
 import cn.ussshenzhou.notenoughbandwidth.stat.RemoteStats;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent;
 import cpw.mods.fml.common.network.FMLNetworkEvent;
 
 public class NebConnectionListener {
 
     @SubscribeEvent
-    public void onClientConnected(FMLNetworkEvent.ServerConnectionFromClientEvent event) {
-        if (event.isLocal) {
+    public void onPlayerLoggedIn(PlayerLoggedInEvent event) {
+        if (!(event.player instanceof EntityPlayerMP player)) {
             return;
         }
-        if (NebSessionRegistry.of(event.manager) == null) {
-            NebLog.warn("No NEB session for {}; that connection stays uncompressed.", event.manager.getSocketAddress());
+        NetworkManager manager = player.playerNetServerHandler.netManager;
+        if (manager.isLocalChannel()) {
             return;
         }
-        NebNetwork.greet(event.manager);
+        if (NebSessionRegistry.of(manager) == null) {
+            NebLog.warn("No NEB session for {}; that connection stays uncompressed.", manager.getSocketAddress());
+            return;
+        }
+        NebNetwork.greet(manager);
     }
 
     @SubscribeEvent

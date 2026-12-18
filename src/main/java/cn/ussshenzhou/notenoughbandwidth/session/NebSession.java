@@ -34,7 +34,7 @@ public class NebSession {
     private volatile boolean server;
     private volatile boolean dictionaryCapable;
     private volatile boolean released;
-    private boolean clientHelloSent;
+    private volatile boolean clientHelloSent;
     private boolean serverSelectionSent;
     private PacketCodecType serverSelection = PacketCodecType.STORED;
     private volatile Snapshot outboundDictionary = BandwidthDictionary.EMPTY;
@@ -141,6 +141,10 @@ public class NebSession {
         this.server = server;
         this.dictionaryCapable = NebConfig.enableBandwidthDictionary
             && (capabilityMask & ModConstants.DICTIONARY_CAPABILITY) != 0;
+    }
+
+    public boolean awaitingServerHello() {
+        return !server && peerGeneration != 0 && !clientHelloSent;
     }
 
     public boolean markClientHelloSent() {

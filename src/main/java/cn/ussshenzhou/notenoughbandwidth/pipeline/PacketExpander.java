@@ -100,8 +100,11 @@ public class PacketExpander extends MessageToMessageDecoder<ByteBuf> {
         }
         if (!session.inboundEnabled()) {
             int wireSize = frame.readableBytes() + NebVarInt.sizeOf(frame.readableBytes());
-            if (shouldDefer(ctx, frame)) {
-                defer(frame);
+            if (PluginMessageFrame.matches(frame, payloadLookup.idOf(protocol))) {
+                // Frames from the old backend can arrive after the proxy resets the FML handshake.
+                if (!session.awaitingServerHello()) {
+                    defer(frame);
+                }
             } else {
                 forwardStored(frame, wireSize, out);
             }
@@ -144,15 +147,6 @@ public class PacketExpander extends MessageToMessageDecoder<ByteBuf> {
         DatasetRecorder.global()
             .record(false, PacketCodecType.STORED, wireSize, 1, wireSize, frame);
         out.add(frame.retain());
-    }
-
-    private boolean shouldDefer(ChannelHandlerContext ctx, ByteBuf frame) {
-        return PluginMessageFrame.matches(
-            frame,
-            payloadLookup.idOf(
-                ctx.channel()
-                    .attr(NetworkManager.attrKeyReceivable)
-                    .get()));
     }
 
     private void defer(ByteBuf frame) {
