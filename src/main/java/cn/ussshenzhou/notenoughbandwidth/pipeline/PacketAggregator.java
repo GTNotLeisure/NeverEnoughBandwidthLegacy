@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.ClosedChannelException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -191,14 +192,14 @@ public class PacketAggregator extends ChannelDuplexHandler {
         if (event == PeerReset.INSTANCE) {
             cancelFlush();
             releaseAccumulator();
-            for (ChannelPromise promise : pending) {
-                promise.cancel(false);
-            }
-            pending.clear();
             channelIndex.clear();
             pendingContextReset = false;
             streamInputBytes = 0L;
             streamWarm = false;
+            // Discard the old peer's writes locally. Minecraft treats cancellation as a connection failure.
+            for (ChannelPromise promise : drainPending()) {
+                promise.trySuccess();
+            }
         }
         super.userEventTriggered(ctx, event);
     }
@@ -269,8 +270,7 @@ public class PacketAggregator extends ChannelDuplexHandler {
         }
         int rawSize = accumulator.readableBytes();
         int packets = packetCount;
-        List<ChannelPromise> promises = new ArrayList<>(pending);
-        pending.clear();
+        List<ChannelPromise> promises = drainPending();
         packetCount = 0;
 
         PacketCodecType type = session.outboundType();
@@ -565,10 +565,19 @@ public class PacketAggregator extends ChannelDuplexHandler {
         spareFrame.close();
     }
 
+    private List<ChannelPromise> drainPending() {
+        if (pending.isEmpty()) {
+            return Collections.emptyList();
+        }
+        // Promise listeners can write to the channel synchronously.
+        List<ChannelPromise> promises = new ArrayList<>(pending);
+        pending.clear();
+        return promises;
+    }
+
     private void failPending(Throwable cause) {
-        for (ChannelPromise promise : pending) {
+        for (ChannelPromise promise : drainPending()) {
             promise.tryFailure(cause);
         }
-        pending.clear();
     }
 }

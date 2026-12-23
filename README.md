@@ -99,6 +99,10 @@ Values below are defaults. The client and server each read their local configura
 
 Defaults to `true`. Controls whether the optimization pipeline is enabled. Changing this option requires a client/server restart.
 
+### BungeeCord and HexaCord
+
+Install the same NEB build on the client and all backends. The proxy must support Forge 1.7.10 and relay `NEB`, `NEB|Frame` and `FML|HS` in order. The server starts negotiation after Join Game. On an FML handshake reset, the client discards late frames from the previous backend until it handles the next server hello.
+
 ### codec
 
 Defaults to `auto`, which is recommended. The selected backend must be supported by both peers.
