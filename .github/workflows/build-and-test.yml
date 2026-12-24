@@ -8,6 +8,10 @@ on:
   push:
     branches: [ 1.7.10, release/** ]
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
   build-and-test:
     uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/build-and-test.yml@master
